@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ล่าดาวเคราะห์ AR</title>
+<meta name="claude:search" content="เกมตอบคำถามระบบสุริยะสไตล์ AR ภาษาไทย ผู้เล่นแตะดาวเคราะห์ที่ลอยอยู่บนจอเพื่อตอบคำถาม เปิดกล้องเป็นฉากหลังได้ถ้าอุปกรณ์อนุญาต">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#132456;--ink:#fff;--card:rgba(10,18,48,.85);--go:#ffd447}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Mitr,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+header,#sky,footer{position:relative}
+header,footer{background:var(--card);padding:12px 16px;text-align:center}
+h1{font-size:1.15rem;margin:0;font-weight:600}
+#info{margin:4px 0 0;min-height:3em;font-size:.95rem}
+#sky{flex:1;display:grid;grid-template-columns:1fr 1fr;place-items:center;min-height:0}
+.p{background:none;border:0;color:var(--ink);font:inherit;text-shadow:0 1px 4px #000;animation:f 3s ease-in-out infinite alternate;cursor:pointer}
+.p i{display:block;width:clamp(56px,20vw,110px);aspect-ratio:1;border-radius:50%;margin:0 auto 6px;box-shadow:inset -14px -10px 22px rgba(0,0,0,.45)}
+.p.ring i{outline:5px solid #e8d29a;outline-offset:-2px;transform:scaleY(.8) rotate(-12deg)}
+@keyframes f{to{translate:0 -14px}}
+@media(prefers-reduced-motion:reduce){.p{animation:none}}
+button.b{background:var(--go);color:#1a1a2e;border:0;border-radius:24px;padding:10px 18px;font:600 1rem Mitr,sans-serif;margin:4px}
+</style>
+</head>
+<body>
+<video id="v" autoplay playsinline muted></video>
+<header><h1 id="q">ล่าดาวเคราะห์</h1><p id="info">อ่านคำถาม แล้วแตะดาวที่ถูกต้อง</p></header>
+<main id="sky"></main>
+<footer><button class="b" id="start">เริ่มเล่น</button><button class="b" id="cam">เปิดกล้อง</button></footer>
+<script>
+const P={พุธ:'#a9a39b',ศุกร์:'#e8b35a',โลก:'radial-gradient(circle at 35% 35%,#6cc36a 0 22%,#2f7fe0 24%)',อังคาร:'#d8572f',พฤหัสบดี:'repeating-linear-gradient(#d9a878 0 12%,#f1dfc2 12% 22%)',เสาร์:'#dcbc72',ยูเรนัส:'#8fe0e0',เนปจูน:'#3b5fd9'};
+const Q=[['ดาวดวงใดอยู่ใกล้ดวงอาทิตย์ที่สุด','พุธ'],['เราอาศัยอยู่บนดาวดวงใด','โลก'],['ดาวดวงใดได้ฉายาว่าดาวแดง','อังคาร'],['ดาวเคราะห์ดวงใดใหญ่ที่สุด','พฤหัสบดี'],['ดาวดวงใดมีวงแหวนเห็นเด่นชัดที่สุด','เสาร์'],['ดาวเคราะห์ดวงใดร้อนที่สุด','ศุกร์'],['ดาวดวงใดอยู่ไกลดวงอาทิตย์ที่สุด','เนปจูน'],['ดาวดวงใดหมุนแบบตะแคงข้าง','ยูเรนัส']];
+const $=id=>document.getElementById(id),mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+let list,n,score,missed;
+function ask(){
+  const [q,ans]=list[n];
+  $('q').textContent=q;$('info').textContent=`ข้อ ${n+1}/${list.length} คะแนน ${score}`;missed=false;
+  $('sky').replaceChildren(...mix([ans,...mix(Object.keys(P).filter(k=>k!==ans)).slice(0,3)]).map((k,i)=>{
+    const b=document.createElement('button');b.className='p'+(k==='เสาร์'?' ring':'');b.style.animationDelay=-i+'s';
+    b.innerHTML=`<i style="background:${P[k]}"></i>${k}`;
+    b.onclick=()=>{
+      if(k!==ans){missed=true;b.disabled=true;b.style.opacity=.3;$('info').textContent=`ยังไม่ใช่ ดาว${k} ลองใหม่นะ`;return}
+      if(!missed)score++;
+      $('sky').querySelectorAll('button').forEach(x=>x.disabled=true);
+      $('info').textContent=`ถูกต้อง! ดาว${ans} คะแนน ${score}`;
+      setTimeout(()=>{++n<list.length?ask():end()},1200);
+    };
+    return b;
+  }));
+}
+function end(){$('sky').replaceChildren();$('q').textContent=`ได้ ${score} จาก ${list.length} คะแนน`;$('info').textContent='คะแนนนับเฉพาะข้อที่ตอบถูกในครั้งแรก';$('start').textContent='เล่นอีกครั้ง';$('start').hidden=false}
+$('start').onclick=()=>{list=mix(Q);n=score=0;$('start').hidden=true;ask()};
+$('cam').onclick=async()=>{
+  try{$('v').srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('v').style.display='block';$('cam').hidden=true}
+  catch(e){$('info').textContent='เปิดกล้องในหน้านี้ไม่ได้ แต่ยังเล่นเกมต่อได้';}
+};
+</script>
+</body>
+</html>
